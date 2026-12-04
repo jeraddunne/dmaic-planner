@@ -58,10 +58,17 @@ All settings are environment variables; no code changes are needed.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `DMAIC_MODEL` | `DEFAULT_MODEL` in `app/predictor.py` (`c2`) | `c2` (the deployed model), `placeholder` (keyword rules, no model; for tests and deployment checks), or `package.module:factory` (a zero-argument function returning a model with `predict_proba(texts)` or `predict(texts)`) |
+| `DMAIC_MODEL` | `DEFAULT_MODEL` in `app/predictor.py` (`c2`) | `c2` (the deployed model), `llm` (the paid model on the U-M gateway with c2 as fallback; settings below), `placeholder` (keyword rules, no model; for tests and deployment checks), or `package.module:factory` (a zero-argument function returning a model with `predict_proba(texts)` or `predict(texts)`) |
 | `PORT` | `7860` | Port to listen on. Cloud Run sets it. |
 | `HOST` | `0.0.0.0` | Interface to listen on |
 | `DMAIC_THREADS` | CPUs available, at most 4 | CPU threads for PyTorch. The deploy scripts set it to the Cloud Run CPU count. |
+| `UMICH_API_KEY` | none | `llm` only. Your U-M toolkit key. Locally from a gitignored environment file or your shell; on Cloud Run from Secret Manager (`deploy/README.md`). Without it, c2 answers every request. |
+| `UMICH_BASE_URL` | `https://api.toolkit.umgpt.umich.edu/v1` | `llm` only. Gateway base URL. |
+| `DMAIC_LLM_MODEL` | `gpt-5.6-terra` | `llm` only. Gateway model id. |
+| `DMAIC_LLM_API` | `chat` | `llm` only. `chat` (`/chat/completions`) or `responses` (`/responses`, the API Codex uses). |
+| `DMAIC_LLM_DAILY_CAP` | `200` | `llm` only. Gateway calls per instance per UTC day; then c2 answers. `0` turns the LLM off. |
+| `DMAIC_LLM_BLEND` | `0.5` | `llm` only. c2's weight in the shown probabilities; the validation found the 50/50 blend best calibrated. `0` shows the raw LLM. |
+| `DMAIC_LLM_TIMEOUT` / `DMAIC_LLM_RETRIES` | `45` / `1` | `llm` only. Seconds per call; extra tries after a failure. |
 
 Switching models for good is one line, `DEFAULT_MODEL = "..."` in `app/predictor.py`; the
 deploy scripts read that line.

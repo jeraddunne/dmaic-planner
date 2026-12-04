@@ -6,7 +6,7 @@ ARI 410/510, University of Michigan-Flint, Fall 2026.
 
 | Everything in one place | |
 |---|---|
-| **Live app** | https://dmaic-planner-466247443045.us-central1.run.app (available from Tue Dec 8, 2026, 1:30 PM EST until at least Thu Dec 10, 4:00 PM EST) |
+| **Live app** | https://dmaic-planner-466247443045.us-central1.run.app (live since Nov 28, 2026, in paid-LLM mode: `gpt-5.6-terra` blended 50/50 with c2; available at least until Thu Dec 10, 4:00 PM EST; see [the current deployment](deploy/README.md#current-deployment)) |
 | **Code** | <https://github.com/jeraddunne/dmaic-planner> (this repository) |
 | **Dataset card** | [`docs/dataset_card.md`](docs/dataset_card.md): sources, annotation, agreement, splits, full leaderboard |
 | **Model card** | [`docs/model_card.md`](docs/model_card.md); the model itself is [`models/phase3/c2/`](models/phase3/c2/) |
@@ -21,9 +21,10 @@ ARI 410/510, University of Michigan-Flint, Fall 2026.
 > **Content note.** The app gives decision support, not decisions. The narratives it learned from
 > include medical errors and patient harm, angry consumer complaints about money and debt, and
 > workplace conflict (see the [dataset card's content warning](docs/dataset_card.md)). The
-> app itself only returns route names, probabilities and fixed explanations. Do not paste names,
-> patient details, classified material or other sensitive information: describe the process, not
-> the people.
+> app returns route names, probabilities and fixed explanations, and in its paid-LLM mode (the live
+> deployment) also a one-sentence AI-generated reason; in that mode your narrative is sent to the
+> University of Michigan AI gateway. Do not paste names, patient details, classified material or
+> other sensitive information: describe the process, not the people.
 
 **Contents:** [Introduction](#introduction) · [Usage](#usage) · [Documentation](#documentation) ·
 [Contributions](#contributions) · [Limitations](#limitations) · [License](#license) ·
@@ -60,8 +61,17 @@ and lists starter tools for the top route. Other programs can get the same resul
 **What it learned from.** 60 real problem descriptions from public sources (consumer complaints
 to the CFPB, findings from federal GAO audits, IT help-desk tickets, workplace and project
 management questions from Stack Exchange, and team-written summaries of patient-safety cases),
-each labeled with a route by students following written guidelines. The model is small and runs
-on an ordinary CPU with no paid service behind it.
+each labeled with a route by students following written guidelines. The trained model (c2) is
+small and runs on an ordinary CPU with no paid service behind it.
+
+**Optional paid-LLM mode.** With `DMAIC_MODEL=llm`, a frontier model on the U-M AI gateway
+(`gpt-5.6-terra`) also scores each narrative and writes a one-sentence reason. The app shows the
+50/50 average of its probabilities and c2's, and c2 alone whenever the gateway cannot answer. The
+key stays on the server ([`deploy/README.md`](deploy/README.md)). A paired validation on the same
+57 held-out items ([`docs/llm_validation.md`](docs/llm_validation.md)) found no
+reliable accuracy gain over c2: 44% against 37%, with a 95% interval of −7 to +21 points. On their
+own, the LLMs were badly overconfident: right about half the time when they said 80–100%. The blend
+was the best-calibrated option tested, which is why the app shows it rather than the raw LLM.
 
 **How far to trust it.** Not far, and the app says so on every answer. In cross-validation the
 model's top route was right about 35% of the time, and the right route was among its top two
@@ -572,7 +582,7 @@ requests, branches and `git log` refer to the private course repository.
 |---|---|---|
 | Jerad Dunne | Annotation rubric owner, domain lead | Wrote the annotation guidelines and adjudicated the 13 tie-break labels; did not label, so that he could adjudicate (dataset card). Committed the data, annotation tool, round review, Phase 2a competition and all Phase 3 work (`git log`). Made the Phase 3 decisions: deploy C2, refit on all 60 items, show honest percentages with one confidence label ([memo](docs/model_choice.md#decisions-2026-11-26)). |
 | Reshu Jain | Data collection pipeline, annotation interface | Labeled round 1 (dataset card). Fixed the annotation tool's help panels (commit `5559294`, PR #30), updated the annotator contact details in every batch (`a9e09a0`), merged PR #31 and committed round-1 review updates (`23dfb5a`). |
-| Shaun Sarcona | Modeling and benchmark lead | Labeled round 1 (dataset card). Merged PR #30 and added the Phase 1a presentation PDF (`git log`). |
+| Shaun Sarcona | Modeling and benchmark lead | Labeled round 1 (dataset card). Merged PR #30 and added the Phase 1a presentation PDF (`git log`). Powerpoint Presentation 1, Organization, Testing/Verifying|
 | Bradley Moore | Deployment (Streamlit app and API) | Labeled round 1 (dataset card). Sketched the app and API flow in an early notebook (`notebooks/app_api.ipynb` on branch `App_and_API`, September 2026); the Phase 3 app was built separately. |
 | Turrell Taylor | Modeling and benchmark (with Shaun) | Labeled round 1 from his pilot batch on 2026-09-24 (dataset card). |
 
@@ -602,7 +612,8 @@ requests, branches and `git log` refer to the private course repository.
 - Gradio for the page and API; Docker; Google Cloud Run, Cloud Build and Artifact Registry for
   hosting (on the course's Google Cloud credits); Kaggle for the competition.
 - The U-M AI gateway, which served gpt-5.5 and gpt-6-astra for the Phase 2a LLM baselines and
-  gpt-6-astra and o3 for the reality check. The deployed system calls no LLM.
+  gpt-6-astra and o3 for the reality check. Since Nov 28, 2026 the live app also calls
+  `gpt-5.6-terra` on the same gateway in its paid-LLM mode (blended 50/50 with c2; see above).
 - The source texts: the CFPB Consumer Complaint Database, GAO reports, the Stack Exchange authors
   (named per item in the dataset), the Mendeley Help Desk Tickets dataset, and documents from AHRQ
   PSNet, the Pennsylvania Patient Safety Authority and NIST Baldrige, which the team summarized.

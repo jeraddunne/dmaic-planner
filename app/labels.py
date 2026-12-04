@@ -96,6 +96,27 @@ DISCLAIMER = (
     "information; describe the process, not the people."
 )
 
+# LLM mode (DMAIC_MODEL=llm). The narrative leaves this server, so the page must say so.
+LLM_DISCLAIMER = (
+    "Decision support only, not a substitute for a process-improvement lead. In this mode "
+    "your narrative is sent to the University of Michigan AI gateway, where a large language "
+    "model scores it; the percentages are the average of that model and the project's own model "
+    "(trained on 60 public narratives). Both can be wrong. Do not paste personal, medical, "
+    "classified or otherwise sensitive information; describe the process, not the people."
+)
+
+BLEND_NOTE = (
+    "These percentages average a large language model with the project's own model. No "
+    "confidence label is shown because the project's labels were measured on its own model "
+    "alone. In testing on 57 held-out narratives, this blend's top route was right 44% of the "
+    "time, and its stated confidence was close to how often it was right."
+)
+
+LLM_ONLY_NOTE = (
+    "These percentages come from a large language model alone. In testing, such models were "
+    "right about half the time when they claimed 80-100% confidence, so treat them as rough."
+)
+
 PLACEHOLDER_BANNER = (
     "**PLACEHOLDER MODEL.** These predictions come from the project's keyword rules "
     "(rules/methodology_rules.yaml), not from the trained model. This build exists to "

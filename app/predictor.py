@@ -8,6 +8,9 @@ DEFAULT_MODEL below:
                         labeled narratives (MiniLM embeddings + class-balanced
                         logistic regression with the route definitions, blended).
                         Loaded by phase3_models.load_deployed from models/phase3/c2/.
+  llm                   The paid LLM on the U-M gateway (app/llm_predictor.py),
+                        with c2 as the fallback when a call fails or the daily
+                        cap is reached. Needs UMICH_API_KEY on the server.
   placeholder           PLACEHOLDER. The project's keyword rules (rules/), not a
                         trained model. For tests, and for checking a deployment
                         without the model.
@@ -47,9 +50,13 @@ class Prediction:
     the headline and the bar chart can never disagree."""
     label: str
     probabilities: dict[str, float]  # all five routes, in METHODOLOGIES order, sum to 1
+    source: str = ""   # which backend answered, e.g. "llm" or "c2" (set by LLMPredictor)
+    reason: str = ""   # the LLM's one-sentence reason; empty for the local models
+    note: str = ""     # e.g. why the LLM was skipped and c2 answered instead
+    llm_label: str = ""  # the LLM's own top route when blended (the reason explains this one)
 
     @classmethod
-    def from_scores(cls, scores: Mapping[str, float] | Sequence[float]) -> "Prediction":
+    def from_scores(cls, scores: Mapping[str, float] | Sequence[float], **extra: str) -> "Prediction":
         if isinstance(scores, Mapping):
             missing = [m for m in METHODOLOGIES if m not in scores]
             if missing:
@@ -65,7 +72,7 @@ class Prediction:
         if total <= 0:
             raise ValueError("scores sum to zero")
         probs = {m: v / total for m, v in zip(METHODOLOGIES, values)}
-        return cls(label=max(probs, key=probs.get), probabilities=probs)
+        return cls(label=max(probs, key=probs.get), probabilities=probs, **extra)
 
     def top_two(self) -> list[tuple[str, float]]:
         return sorted(self.probabilities.items(), key=lambda kv: -kv[1])[:2]
@@ -194,8 +201,14 @@ def _load_c2() -> Predictor:
     return ModelAdapter(model, name="c2", tiers=ConfidenceTiers.from_spec(spec))
 
 
+def _load_llm() -> Predictor:
+    from app.llm_predictor import load_llm
+    return load_llm(fallback=_load_c2)
+
+
 BUILTIN: dict[str, Callable[[], Predictor]] = {
     "c2": _load_c2,
+    "llm": _load_llm,
     "placeholder": PlaceholderPredictor,
 }
 

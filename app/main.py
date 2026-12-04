@@ -7,13 +7,15 @@ route, its confidence, a plain-language explanation and a starter tools checklis
 Environment:
   PORT         port to listen on (default 7860; Cloud Run sets it)
   HOST         interface to bind (default 0.0.0.0)
-  DMAIC_MODEL  which model backend to load (see app/predictor.py)
+  DMAIC_MODEL  which model backend to load (see app/predictor.py); `llm` uses the
+               paid U-M gateway model (see app/llm_predictor.py)
 
 API: one endpoint, /predict, takes the narrative as a string and returns a JSON
 object (see "Use via API" at the bottom of the page, and app/README.md).
 """
 from __future__ import annotations
 
+import html
 import logging
 import os
 
@@ -23,7 +25,8 @@ import gradio as gr  # noqa: E402
 
 from app.examples import EXAMPLES  # noqa: E402
 from app.labels import (  # noqa: E402
-    CONFIDENCE_NOTE, DISCLAIMER, DISPLAY_NAMES, EXPLANATIONS, PLACEHOLDER_BANNER, TAGLINES, TOOLS_NOTE,
+    CONFIDENCE_NOTE, DISCLAIMER, DISPLAY_NAMES, EXPLANATIONS, LLM_DISCLAIMER, PLACEHOLDER_BANNER, TAGLINES,
+    TOOLS_NOTE,
 )
 from app.service import PlannerService  # noqa: E402
 from app.validation import MAX_CHARS, MIN_WORDS  # noqa: E402
@@ -78,12 +81,16 @@ def render(result: dict) -> tuple:
                  f"**{runner['route']} {runner['confidence']:.0%}**")
     if result["tier_note"]:
         lines.append(f"<span class='small'>{result['tier_note']}</span>")
+    if result.get("llm_reason"):
+        about = f" for {result['llm_route']}" if result.get("llm_route") else ""
+        lines.append(f"**The LLM's reasoning{about} (AI-generated, may be wrong):** "
+                     f"{html.escape(result['llm_reason'])}")
     if result["note"]:
         lines.append(f"<div class='callout'><b>Note:</b> {result['note']}</div>")
     headline = "\n\n".join(lines)
     explanation = (f"#### What {result['route']} means (top choice)\n*{result['tagline']}* {result['explanation']}\n\n"
                    f"#### What {runner['route']} means (runner-up)\n*{runner['tagline']}* {runner['explanation']}")
-    footer += f" (model {_ms(result['model_ms'])} ms)"
+    footer += f" (model {_ms(result['model_ms'])} ms) · Answered by: `{result.get('answered_by', '')}`"
     return headline, result["confidences"], explanation, render_tools(result["tools"]), footer
 
 
@@ -135,7 +142,8 @@ def build_demo(service: PlannerService) -> gr.Blocks:
         with gr.Accordion("What the five routes mean", open=False):
             gr.Markdown("\n\n".join(f"**{DISPLAY_NAMES[c]}**: *{TAGLINES[c]}* {EXPLANATIONS[c]}"
                                     for c in DISPLAY_NAMES))
-        gr.Markdown(f"<span class='small'><b>Disclaimer.</b> {DISCLAIMER}</span>")
+        disclaimer = LLM_DISCLAIMER if service.predictor.name == "llm" else DISCLAIMER
+        gr.Markdown(f"<span class='small'><b>Disclaimer.</b> {disclaimer}</span>")
 
         outputs = [headline, confidences, explanation, tools, footer]
         submit.click(recommend, inputs=narrative, outputs=outputs, api_visibility="private")
@@ -143,6 +151,9 @@ def build_demo(service: PlannerService) -> gr.Blocks:
                              f"Model version: `{service.model_version}`"),
                     outputs=[narrative, *outputs], api_visibility="private")
         gr.api(predict, api_name="predict")
+    if service.predictor.name == "llm":
+        from app.llm_predictor import LLM_CONCURRENCY
+        demo.queue(default_concurrency_limit=LLM_CONCURRENCY)
     return demo
 
 

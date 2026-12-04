@@ -9,7 +9,7 @@ from typing import Any
 
 from dmaic_planner.rules_engine import RulesEngine
 
-from app.labels import DISPLAY_NAMES, EXPLANATIONS, NO_TIERS_NOTE, TAGLINES
+from app.labels import BLEND_NOTE, DISPLAY_NAMES, EXPLANATIONS, LLM_ONLY_NOTE, NO_TIERS_NOTE, TAGLINES
 from app.predictor import Prediction, Predictor, load_predictor
 from app.validation import check_narrative
 
@@ -31,13 +31,20 @@ class PlannerService:
 
     def warm_up(self) -> None:
         """One throwaway prediction at startup, so the first visitor does not pay
-        for lazy initialisation inside the model."""
+        for lazy initialisation inside the model. A predictor with its own warm_up
+        (the LLM backend: it warms only its local fallback) is asked to do it."""
+        if callable(getattr(self.predictor, "warm_up", None)):
+            self.predictor.warm_up()
+            return
         self.predictor.predict(["Requests wait in a shared inbox for days before anyone "
                                 "picks them up, and nobody is sure why some take weeks."])
 
     def tier(self, prediction: Prediction) -> dict[str, Any] | None:
         """A plain-language label for how far apart the top two routes are, from the
-        model's own cross-validated thresholds; None when the model ships none."""
+        model's own cross-validated thresholds; None when the model ships none, and
+        None for LLM answers (the thresholds were measured on c2, not on the LLM)."""
+        if prediction.source in ("llm", "blend"):
+            return None
         tier = self.predictor.tiers.tier_for(prediction) if self.predictor.tiers else None
         if tier is None:
             return None
@@ -81,7 +88,8 @@ class PlannerService:
                 "tier_name": tier["name"] if tier else None,
                 "tier_oof_accuracy": _round(tier and tier["oof_accuracy"]),
                 "top2_oof_accuracy": _round(tier and tier["top2_oof_accuracy"]),
-                "tier_note": "" if tier else NO_TIERS_NOTE,
+                "tier_note": "" if tier else {"blend": BLEND_NOTE, "llm": LLM_ONLY_NOTE}.get(
+                    prediction.source, NO_TIERS_NOTE),
                 "tagline": TAGLINES[code],
                 "explanation": EXPLANATIONS[code],
                 "runner_up": {
@@ -92,7 +100,10 @@ class PlannerService:
                     "explanation": EXPLANATIONS[second],
                 },
                 "tools": self.tools(code, checked.text),
-                "note": checked.message,
+                "note": " ".join(n for n in (checked.message, prediction.note) if n),
+                "answered_by": prediction.source or self.predictor.name,
+                "llm_reason": prediction.reason,
+                "llm_route": DISPLAY_NAMES.get(prediction.llm_label or (code if prediction.reason else ""), ""),
                 "truncated": checked.truncated,
                 "model_version": self.model_version,
                 "placeholder": self.predictor.is_placeholder,

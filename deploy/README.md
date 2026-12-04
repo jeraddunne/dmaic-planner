@@ -72,6 +72,64 @@ in that file, then deploy again. For a one-off deploy without changing the file:
 `-Model placeholder` deploys the keyword-rules placeholder, which is useful only to check
 a deployment without the model. See `app/README.md` for the accepted values.
 
+## The paid LLM (`-Model llm`)
+
+`-Model llm` makes a frontier model on the U-M AI gateway score each narrative, with c2
+answering whenever the gateway fails, the reply is unusable, or the daily cap is reached
+(`app/llm_predictor.py`). The page shows the 50/50 blend of the LLM's and c2's probabilities (`DMAIC_LLM_BLEND`, default 0.5), the setting the paired validation found best calibrated (`docs/llm_validation.md`). Every result says which model answered.
+
+**The key lives in Secret Manager, never in the image, the repo, the command line or a
+plain environment variable.** Local key files are kept out of the build by `.gcloudignore`
+and `.dockerignore`, and the container never reads them.
+
+One-time setup (PowerShell; the default secret name is `umich-api-key`):
+
+```
+gcloud services enable secretmanager.googleapis.com
+
+# Reads the key from stdin, so it never lands in shell history: paste it, press
+# Enter, then Ctrl+Z and Enter. (A trailing newline is harmless; the app strips it.)
+gcloud secrets create umich-api-key --replication-policy=automatic --data-file=-
+
+# Let the Cloud Run runtime service account read this one secret, nothing else.
+$PN = gcloud projects describe dmaic-planner-ari510 --format "value(projectNumber)"
+gcloud secrets add-iam-policy-binding umich-api-key `
+  --member "serviceAccount:${PN}-compute@<developer-service-account-domain>" `
+  --role roles/secretmanager.secretAccessor
+```
+
+Deploy with `.\deploy\cloudrun_deploy.ps1 -Model llm` (options: `-LlmModel`, `-LlmDailyCap`,
+`-LlmApi chat|responses`, `-LlmSecret`; `python -m app.llm_predictor --probe` tells you which API your key and model need). Deploying any other model runs `--clear-secrets`, so that revision does not
+hold the key.
+
+**After you rotate the key** on the U-M toolkit page, add it as a new version and redeploy
+so new instances pick it up:
+
+```
+gcloud secrets versions add umich-api-key --data-file=-
+.\deploy\cloudrun_deploy.ps1 -Model llm
+```
+
+**Cost guard.** The app is public, so every visitor spends your gateway allowance.
+`DMAIC_LLM_DAILY_CAP` (default 200) limits gateway calls per instance per UTC day, and
+`--max-instances 2` keeps the total to about 400 a day. Past the cap, c2 answers and the
+page says so. `-LlmDailyCap 0` turns the LLM off while keeping the LLM deployment. The count
+lives in each instance's memory, so it starts again whenever Cloud Run starts a new instance (for
+example after scaling to zero). Steady traffic stays within the cap, but bursty traffic spread over
+a day can exceed it. If that matters, set a quota or alert on the Toolkit side.
+
+## Current deployment
+
+| | |
+|---|---|
+| Revision | `dmaic-planner-00005-tvq`, deployed 2026-11-28, serving 100% of traffic (00004-6n8 was the same model without the gateway disclosure) |
+| Mode | `DMAIC_MODEL=llm`: `gpt-5.6-terra` (chat API), shown blended 50/50 with c2; c2 alone as fallback |
+| Key | `UMICH_API_KEY` from Secret Manager `umich-api-key` (latest; version 1, created 2026-11-28). Only the Cloud Run runtime service account (the project's default compute account) can read it |
+| Cap | 200 gateway calls per instance per UTC day, at most 2 instances |
+| Roll back to c2 only | `gcloud run services update-traffic dmaic-planner --region us-central1 --to-revisions dmaic-planner-00003-bdx=100` |
+
+Update this table after every deploy.
+
 ## Availability window (Dec 8 to Dec 10)
 
 The app must work from the start of presentations (Tue Dec 8, 1:30 PM EST) until at
