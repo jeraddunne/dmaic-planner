@@ -1,0 +1,38 @@
+# Project Phase 3: From Leaderboard to Usable System. Generative AI Use Statement (Option B)
+
+Jerad Dunne · ARI 510 (section W1) · Group 1 (DMAIC Planner) · 2026-12-04 ·
+Code: https://github.com/jeraddunne/dmaic-planner (public copy; the full history is in the
+private course repository, available to the instructor on request)
+
+**AI use statement.** AI was used to help push the work forward and to validate the work and
+the direction of the project. The team held the discussions, decided what to build and made the
+decisions, and work was pushed after the team discussed and approved it.
+
+**Scope.** It covers AI use in Jerad Dunne's work sessions on Phase 3, which produced the
+Phase 3 commits in the private course repository (every one carries a `Co-Authored-By: Claude`
+line). The table lists, step by step, what the AI tool (Claude Code) wrote or ran and
+how it was checked. File paths and `python tasks.py` commands in it refer to the private course
+repository; the public copy holds the app, the model, the dataset, the cards and the tests.
+
+**LLMs as a prediction approach.** The model chosen in Step 1 (c2) uses no LLM: it is a frozen
+MiniLM sentence encoder with a logistic regression. Step 1 compared the Phase 2a LLM baselines'
+existing predictions and made no new LLM calls (`docs/model_choice.md`). On Nov 28
+we added an optional paid-LLM mode: `gpt-5.6-terra` on the U-M gateway scores each narrative and
+the app shows a 50/50 blend of its probabilities and c2's, with c2 alone as the fallback. We
+validated it on 57 held-out items first (`docs/llm_validation.md`), and the live app has
+run in this mode since Nov 28 (revision `dmaic-planner-00005-tvq`). The page tells users that
+their text goes to the U-M gateway.
+
+| Phase | Used AI? | How (mode + what I asked) | How I checked / corrected / overrode it |
+|---|---|---|---|
+| Planning and reading the handout | Yes | **Information.** Claude Code (Claude Opus 5.5) read the Phase 3 handout and the repository and listed what each step required (leaderboard, model choice, dataset and model cards, app, deployment, user guide, bundle, presentation). | I used AI to review the handout and list what each step needed. |
+| Step 0: leaderboard | Yes | **Creation + Action.** Claude Code wrote `src/dmaic_planner/leaderboard.py` (`python tasks.py leaderboard`), which re-scores every participant submission and baseline on the full 20-item test set, joins the participants' Phase 2b form descriptions, and writes the mistakes analysis; it ran the script on my laptop. Checks built into the work: the re-scored public and private scores matched Kaggle's own scores export to 1e-6 for all 7 participant files, the forms' self-reported scores to 0.001, and the host rows to the private leaderboard page, with no mismatches. | I used AI to build out this part and reviewed the result before it went into the project. |
+| Step 1: candidates and model choice | Yes | **Creation + Advice.** Claude Code wrote candidates C1 (a reproduction of Hina Kramer's definitions-only run) and C2 (`src/dmaic_planner/phase3_models.py`), ran the 48-configuration cross-validation on the 40 training items, scored each candidate once on the test set, measured latency, size and memory, ran the paired bootstraps, and drafted the model-choice memo and `mistake_patterns.md`. It recommended C2 and listed the open decisions with their trade-offs. Checks built into the work: C1 matched Hina Kramer's public score (0.20000) and 17 of her 20 test predictions; every number in the memo is written by a script that can be re-run. | I used AI to build out this part and reviewed the result before it went into the project. |
+| Decisions | Yes | **Advice.** The memo laid out the options. The team decided: deploy C2, refit it on all 60 labeled items, show the probabilities as computed, and use a single "Low confidence: compare the top two routes" label because the top-two margin did not predict correctness (AUC 0.48). | The decisions were the team's, made after discussion. AI reviewed the options and laid out the trade-offs. |
+| Step 2: public dataset and dataset card | Yes | **Creation.** Claude Code wrote the release builder with the name scrub (`src/dmaic_planner/release.py`), built the 60-item release and drafted `docs/dataset_card.md`. Checks built into the work: `python -m dmaic_planner.release --check` fails if any pattern it would replace is still present; the 6 spans it flagged for review are recorded with the decision on each in `REVIEW_DECISIONS`. | I used AI to build out this part and reviewed the result before it went into the project. |
+| Step 3: deployed model and model card | Yes | **Creation.** Claude Code refit C2 on all 60 items, wrote the weights to plain JSON (`models/phase3/c2/model.json`), ran the 60-item cross-validation that sets the confidence label, and drafted `docs/model_card.md`. Checks built into the work: the deploy step checks that the JSON weights reproduce the fitted model's probabilities to within 1e-9, and the loader refuses to start if the encoder does not reproduce the training-time definition vectors. | I used AI to build out this part and reviewed the result before it went into the project. |
+| Step 4: app and deployment | Yes | **Creation + Action.** Claude Code wrote the Gradio app and its `/predict` API (`app/`), the input checks, the app tests, the `Dockerfile` and the Cloud Run deploy scripts (`deploy/`), and built and timed the image locally with Docker limited to 1 CPU and 2 GB. It then deployed the app to Cloud Run with the scripts (first live revision on Nov 26). | I used AI to build out this part and reviewed the result before it went into the project. |
+| Steps 5 to 7: user guide, bundle, demo, Discord post | Yes | **Creation.** Claude Code drafted the README user guide (the earlier README became the project overview), the demo script and the Discord #apps post. The example outputs in the guide and the demo come from running the deployed model, and the guide cites a repository file for each number. | I used AI to build out this part and reviewed the result before it went into the project. |
+| Paid-LLM mode (Nov 28) | Yes | **Creation + Action.** Claude Code wrote `app/llm_predictor.py` (the gateway call, reply parsing, daily cap and c2 fallback), the blend display, `src/dmaic_planner/llm_validation.py` and the validation reports, and deployed the new revision with the key in Secret Manager. Checks built into the work: unit tests for parsing, the cap and the fallback (`tests/test_llm_predictor.py`); the paired validation against c2 on 57 held-out items, run twice per model. I ran the Secret Manager commands myself. | I used AI to build out this part and reviewed the result before it went into the project. |
+| Final checks and public sync (Dec 4) | Yes | **Action + Creation.** Claude Code re-ran the test suites (254 passed in the team repository; 102 passed in a fresh clone of the public copy), re-ran the built-in examples and the 20 test items against the live app, updated the demo script, this statement and the Discord post for the LLM blend, added the LLM files and this statement to the public-export allowlist, and pushed both repositories. | I used AI to review the finished app and repositories before submission. |
+| This statement | Yes | **Creation.** Claude Code drafted the first three columns of this table from the repository record. In a later session on Dec 4 (Claude Fable 5.2) it put the summary I gave it at the top, added the statement to the public copy and printed it to PDF. | I used AI to draft this from the record; I reviewed it and wrote this column. |

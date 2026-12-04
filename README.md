@@ -534,7 +534,7 @@ cards. The model code itself, including the refit (`build_deployed`), is
 | [`src/dmaic_planner/`](src/dmaic_planner/) | The model ([`phase3_models.py`](src/dmaic_planner/phase3_models.py)), the rules engine behind the tools checklist ([`rules_engine.py`](src/dmaic_planner/rules_engine.py)), the label set ([`schema.py`](src/dmaic_planner/schema.py)) and the public-release name scrub ([`release.py`](src/dmaic_planner/release.py), with the PII patterns in [`validate_raw.py`](src/dmaic_planner/validate_raw.py)) |
 | [`rules/`](rules/) | Rule tables: tools by route and phase, waste keyword rules, routing rules |
 | [`data/`](data/) | The dataset: [`train.csv`](data/train.csv) (40 items) and [`test.csv`](data/test.csv) (20 items) |
-| [`docs/`](docs/) | [Dataset card](docs/dataset_card.md), [model card](docs/model_card.md), [model-choice memo](docs/model_choice.md), [mistake patterns](docs/mistake_patterns.md), [annotation guidelines](docs/annotation_guidelines.md) |
+| [`docs/`](docs/) | [Dataset card](docs/dataset_card.md), [model card](docs/model_card.md), [model-choice memo](docs/model_choice.md), [mistake patterns](docs/mistake_patterns.md), [annotation guidelines](docs/annotation_guidelines.md), [generative AI use statement](docs/ai_use_statement.md) |
 | [`tests/`](tests/) | Tests for the input checks, the model and the scrub rules |
 | [`Dockerfile`](Dockerfile), [`deploy/`](deploy/README.md) | The container image and the Cloud Run deploy scripts |
 | [`app/requirements.txt`](app/requirements.txt) | The app's exact package versions |
@@ -627,7 +627,7 @@ the app, the Docker image and the deploy scripts. Jerad made the decisions and r
 results. In the private course repository every Phase 3 commit carries a `Co-Authored-By: Claude`
 line, and so do 47 of the 85 commits on the Phase 3 branch as of 2026-11-26 (September to November 2026). Annotators were told not to ask an
 AI model to choose a label, so the labels are human judgments. The course's generative AI
-statement is submitted separately.
+use statement is [`docs/ai_use_statement.md`](docs/ai_use_statement.md).
 
 ## Limitations
 
