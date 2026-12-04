@@ -580,7 +580,7 @@ requests, branches and `git log` refer to the private course repository.
 
 | Member | Planned role | What the record shows |
 |---|---|---|
-| Jerad Dunne | Annotation rubric owner, domain lead | Wrote the annotation guidelines and adjudicated the 13 tie-break labels; did not label, so that he could adjudicate (dataset card). Committed the data, annotation tool, round review, Phase 2a competition and all Phase 3 work (`git log`). Made the Phase 3 decisions: deploy C2, refit on all 60 items, show honest percentages with one confidence label ([memo](docs/model_choice.md#decisions-2026-11-26)). |
+| Jerad Dunne | Annotation rubric owner, domain lead | Wrote the annotation guidelines and adjudicated the 13 tie-break labels; did not label, so that he could adjudicate (dataset card). Committed the data, annotation tool, round review, Phase 2a competition and all Phase 3 work (`git log`). The Group 1 team made the Phase 3 decisions: deploy C2, refit on all 60 items, show honest percentages with one confidence label ([memo](docs/model_choice.md#decisions-2026-11-26)). |
 | Reshu Jain | Data collection pipeline, annotation interface | Labeled round 1 (dataset card). Fixed the annotation tool's help panels (commit `5559294`, PR #30), updated the annotator contact details in every batch (`a9e09a0`), merged PR #31 and committed round-1 review updates (`23dfb5a`). |
 | Shaun Sarcona | Modeling and benchmark lead | Labeled round 1 (dataset card). Merged PR #30 and added the Phase 1a presentation PDF (`git log`). Powerpoint Presentation 1, Organization, Testing/Verifying|
 | Bradley Moore | Deployment (Streamlit app and API) | Labeled round 1 (dataset card). Sketched the app and API flow in an early notebook (`notebooks/app_api.ipynb` on branch `App_and_API`, September 2026); the Phase 3 app was built separately. |
@@ -621,9 +621,9 @@ requests, branches and `git log` refer to the private course repository.
 ### AI tools
 
 Claude Code (Anthropic's Claude models) was used to write much of the Phase 3 code and
-documentation, including this guide, under Jerad Dunne's direction: the leaderboard re-scoring,
+documentation, including this guide, under the Group 1 team's direction: the leaderboard re-scoring,
 the C1 and C2 candidates, the model-choice memo, the release builder, the dataset and model cards,
-the app, the Docker image and the deploy scripts. Jerad made the decisions and reviewed the
+the app, the Docker image and the deploy scripts. The Group 1 team made the decisions and reviewed the
 results. In the private course repository every Phase 3 commit carries a `Co-Authored-By: Claude`
 line, and so do 47 of the 85 commits on the Phase 3 branch as of 2026-11-26 (September to November 2026). Annotators were told not to ask an
 AI model to choose a label, so the labels are human judgments. The course's generative AI
